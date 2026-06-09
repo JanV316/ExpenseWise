@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account - ExpenseWise{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-bg-glow"></div>
+    <div class="auth-card glass-panel animate-fade-in">
+        <div class="auth-header">
+            <h2>Create Account</h2>
+            <p>Start tracking your finances today</p>
+        </div>
+
+        <form action="{{ url_for('auth.register') }}" method="POST" class="auth-form" id="register-form">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <div class="input-wrapper">
+                    <i data-lucide="user" class="input-icon"></i>
+                    <input type="text" id="username" name="username" placeholder="johndoe" required value="{{ request.form.get('username', '') }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <div class="input-wrapper">
+                    <i data-lucide="mail" class="input-icon"></i>
+                    <input type="email" id="email" name="email" placeholder="name@example.com" required value="{{ request.form.get('email', '') }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-wrapper">
+                    <i data-lucide="lock" class="input-icon"></i>
+                    <input type="password" id="password" name="password" placeholder="Min. 6 characters" minlength="6" required>
+                    <button type="button" id="toggle-password" class="password-toggle-btn" tabindex="-1">
+                        <i data-lucide="eye" class="eye-open"></i>
+                        <i data-lucide="eye-off" class="eye-closed" style="display: none;"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
+                <div class="input-wrapper">
+                    <i data-lucide="shield-check" class="input-icon"></i>
+                    <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" required>
+                </div>
+                <span id="password-match-error" class="error-text" style="display: none;">Passwords do not match.</span>
+            </div>
+
+            <button type="submit" class="btn-primary btn-full btn-large register-submit-btn">
+                Create Account <i data-lucide="user-plus" class="btn-icon"></i>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Already have an account? <a href="{{ url_for('auth.login') }}">Log In</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const passwordInput = document.getElementById('password');
+        const confirmInput = document.getElementById('confirm_password');
+        const matchError = document.getElementById('password-match-error');
+        const toggleBtn = document.getElementById('toggle-password');
+        const eyeOpen = toggleBtn.querySelector('.eye-open');
+        const eyeClosed = toggleBtn.querySelector('.eye-closed');
+        const form = document.getElementById('register-form');
+        const submitBtn = form.querySelector('.register-submit-btn');
+
+        // Toggle password view
+        toggleBtn.addEventListener('click', () => {
+            const isPassword = passwordInput.type === 'password';
+            passwordInput.type = isPassword ? 'text' : 'password';
+            confirmInput.type = isPassword ? 'text' : 'password';
+            
+            if (isPassword) {
+                eyeOpen.style.display = 'none';
+                eyeClosed.style.display = 'block';
+            } else {
+                eyeOpen.style.display = 'block';
+                eyeClosed.style.display = 'none';
+            }
+        });
+
+        // Form submission checks
+        form.addEventListener('submit', (e) => {
+            if (passwordInput.value !== confirmInput.value) {
+                e.preventDefault();
+                matchError.style.display = 'block';
+                confirmInput.classList.add('input-error');
+                return;
+            }
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Registering <span class="spinner"></span>';
+        });
+
+        // Clear error text on user typings
+        confirmInput.addEventListener('input', () => {
+            if (passwordInput.value === confirmInput.value) {
+                matchError.style.display = 'none';
+                confirmInput.classList.remove('input-error');
+            }
+        });
+    });
+</script>
+{% endblock %}

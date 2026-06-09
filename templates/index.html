@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}ExpenseWise - Smart Personal Finance Tracker{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="hero-bg-glow"></div>
+    <div class="hero-content">
+        <h1 class="hero-title">Master Your Money, <br><span class="gradient-text">Effortlessly.</span></h1>
+        <p class="hero-subtitle">Track income, catalog expenses, analyze category breakdowns, and export professional
+            reports—all within a stunning interactive design.</p>
+
+        <div class="hero-ctas">
+            <a href="{{ url_for('auth.register') }}" class="btn-primary btn-large">
+                Get Started Free <i data-lucide="arrow-right" class="btn-icon"></i>
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn-secondary btn-large">
+                Access Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Interactive Dashboard Mockup Card -->
+    <div class="hero-mockup-wrapper">
+        <div class="hero-mockup-card glass-panel">
+            <div class="mockup-header">
+                <div class="mockup-dots">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                </div>
+                <div class="mockup-title">ExpenseWise Preview</div>
+            </div>
+            <div class="mockup-body">
+                <div class="mockup-grid">
+                    <div class="mockup-stat-card income">
+                        <span class="stat-label">Total Income</span>
+                        <span class="stat-val">₹8,450.00</span>
+                    </div>
+                    <div class="mockup-stat-card expense">
+                        <span class="stat-label">Expenses</span>
+                        <span class="stat-val">₹3,120.00</span>
+                    </div>
+                    <div class="mockup-stat-card balance">
+                        <span class="stat-label">Net Balance</span>
+                        <span class="stat-val">₹5,330.00</span>
+                    </div>
+                </div>
+
+                <div class="mockup-chart-row">
+                    <div class="mockup-chart-bar-container">
+                        <div class="mockup-bar" style="height: 40%"></div>
+                        <div class="mockup-bar" style="height: 60%"></div>
+                        <div class="mockup-bar" style="height: 85%"></div>
+                        <div class="mockup-bar" style="height: 70%"></div>
+                        <div class="mockup-bar" style="height: 95%"></div>
+                    </div>
+                    <div class="mockup-category-list">
+                        <div class="mockup-cat"><span class="bullet food"></span> Food (34%)</div>
+                        <div class="mockup-cat"><span class="bullet travel"></span> Travel (20%)</div>
+                        <div class="mockup-cat"><span class="bullet shopping"></span> Shopping (18%)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Grid Section -->
+<section class="features-section">
+    <div class="section-header">
+        <h2 class="section-title">Why choose <span class="gradient-text">ExpenseWise</span>?</h2>
+        <p class="section-subtitle">A comprehensive financial toolkit packaged in an intuitive design.</p>
+    </div>
+
+    <div class="features-grid">
+        <div class="feature-card glass-panel">
+            <div class="feature-icon-wrapper purple-glow">
+                <i data-lucide="shield-check"></i>
+            </div>
+            <h3>Secure Authentication</h3>
+            <p>Your passwords are encrypted with industrial hashing standards, keeping your financial statements fully
+                private.</p>
+        </div>
+
+        <div class="feature-card glass-panel">
+            <div class="feature-icon-wrapper green-glow">
+                <i data-lucide="trending-up"></i>
+            </div>
+            <h3>Dual Transaction Registry</h3>
+            <p>Manage both incoming earnings and outgoing expenditures, maintaining an accurate net balance formula
+                automatically.</p>
+        </div>
+
+        <div class="feature-card glass-panel">
+            <div class="feature-icon-wrapper blue-glow">
+                <i data-lucide="pie-chart"></i>
+            </div>
+            <h3>Chart.js Visualizations</h3>
+            <p>Understand spending dynamics with gorgeous donut categories breakdowns and monthly budget timeline
+                charts.</p>
+        </div>
+
+        <div class="feature-card glass-panel">
+            <div class="feature-icon-wrapper pink-glow">
+                <i data-lucide="sliders"></i>
+            </div>
+            <h3>Search & Filters</h3>
+            <p>Query specific transactions by descriptions, filter categories, or view historical details within date
+                ranges.</p>
+        </div>
+
+        <div class="feature-card glass-panel">
+            <div class="feature-icon-wrapper orange-glow">
+                <i data-lucide="file-text"></i>
+            </div>
+            <h3>PDF Reporting</h3>
+            <p>Instantly compile, format, and download structured PDF reports of your transactions directly on your
+                browser.</p>
+        </div>
+
+        <div class="feature-card glass-panel">
+            <div class="feature-icon-wrapper teal-glow">
+                <i data-lucide="moon"></i>
+            </div>
+            <h3>Sleek Dark Mode</h3>
+            <p>Switch between dark and light themes smoothly, protecting your eyes during night-time budget reviews.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

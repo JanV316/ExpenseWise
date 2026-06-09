@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Expense Tracker{% endblock %}</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" referrerpolicy="no-referrer"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="light-mode"> <!-- JS will toggle 'dark-mode' class here -->
+    
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="toast {{ category }}" role="alert">
+                        <div class="toast-content">
+                            {% if category == 'success' %}
+                                <i data-lucide="check-circle" class="toast-icon"></i>
+                            {% elif category == 'error' %}
+                                <i data-lucide="alert-triangle" class="toast-icon"></i>
+                            {% else %}
+                                <i data-lucide="info" class="toast-icon"></i>
+                            {% endif %}
+                            <span class="toast-text">{{ message }}</span>
+                        </div>
+                        <button class="toast-close-btn" onclick="this.parentElement.remove();">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Header Navigation -->
+    <header class="app-header">
+        <div class="header-container">
+            <a href="{{ url_for('home') }}" class="app-logo">
+                <i data-lucide="wallet" class="logo-icon"></i>
+                <span class="logo-text">ExpenseWise</span>
+            </a>
+            
+            <nav class="main-nav">
+                {% if g.user %}
+                    <span class="welcome-user">
+                        <i data-lucide="user" class="nav-icon"></i>
+                        Hi, <strong class="user-highlight">{{ g.user['username'] }}</strong>
+                    </span>
+                    <a href="{{ url_for('dashboard.view_dashboard') }}" class="nav-link dashboard-link">
+                        <i data-lucide="layout-dashboard"></i> Dashboard
+                    </a>
+                    <a href="{{ url_for('auth.logout') }}" class="nav-link btn-secondary logout-btn">
+                        <i data-lucide="log-out"></i> Logout
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="nav-link">Login</a>
+                    <a href="{{ url_for('auth.register') }}" class="nav-link btn-primary">Sign Up</a>
+                {% endif %}
+                
+                <!-- Dark Mode Toggle Button -->
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Theme">
+                    <i data-lucide="moon" class="theme-icon moon-icon"></i>
+                    <i data-lucide="sun" class="theme-icon sun-icon" style="display: none;"></i>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Global Footer -->
+    <footer class="app-footer">
+        <p>&copy; 2026 ExpenseWise. Crafted for visual elegance and financial simplicity.</p>
+    </footer>
+
+    <!-- Initialize Lucide Icons & Custom Scripts -->
+    <script>
+        // Initialize icons
+        lucide.createIcons();
+
+        // Dark/Light Theme Switcher Logic
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const sunIcon = themeToggleBtn.querySelector('.sun-icon');
+        const moonIcon = themeToggleBtn.querySelector('.moon-icon');
+
+        // Check local storage or preference
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        document.body.className = currentTheme + '-mode';
+        updateThemeIcons(currentTheme);
+
+        themeToggleBtn.addEventListener('click', () => {
+            const isDark = document.body.classList.contains('dark-mode');
+            const newTheme = isDark ? 'light' : 'dark';
+            
+            document.body.className = newTheme + '-mode';
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcons(newTheme);
+        });
+
+        function updateThemeIcons(theme) {
+            if (theme === 'dark') {
+                sunIcon.style.display = 'inline-block';
+                moonIcon.style.display = 'none';
+            } else {
+                sunIcon.style.display = 'none';
+                moonIcon.style.display = 'inline-block';
+            }
+        }
+
+        // Auto-fade toasts after 5 seconds
+        setTimeout(() => {
+            const toasts = document.querySelectorAll('.toast');
+            toasts.forEach(toast => {
+                toast.classList.add('fade-out');
+                setTimeout(() => toast.remove(), 500);
+            });
+        }, 5000);
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

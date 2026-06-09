@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Login - ExpenseWise{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-bg-glow"></div>
+    <div class="auth-card glass-panel animate-fade-in">
+        <div class="auth-header">
+            <h2>Welcome Back</h2>
+            <p>Access your dashboard and financial records</p>
+        </div>
+
+        <form action="{{ url_for('auth.login') }}" method="POST" class="auth-form" id="login-form">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <div class="input-wrapper">
+                    <i data-lucide="mail" class="input-icon"></i>
+                    <input type="email" id="email" name="email" placeholder="name@example.com" required value="{{ request.form.get('email', '') }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="label-row">
+                    <label for="password">Password</label>
+                </div>
+                <div class="input-wrapper">
+                    <i data-lucide="lock" class="input-icon"></i>
+                    <input type="password" id="password" name="password" placeholder="••••••••" required>
+                    <button type="button" id="toggle-password" class="password-toggle-btn" tabindex="-1">
+                        <i data-lucide="eye" class="eye-open"></i>
+                        <i data-lucide="eye-off" class="eye-closed" style="display: none;"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary btn-full btn-large login-submit-btn">
+                Sign In <i data-lucide="log-in" class="btn-icon"></i>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Don't have an account? <a href="{{ url_for('auth.register') }}">Sign Up</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const passwordInput = document.getElementById('password');
+        const toggleBtn = document.getElementById('toggle-password');
+        const eyeOpen = toggleBtn.querySelector('.eye-open');
+        const eyeClosed = toggleBtn.querySelector('.eye-closed');
+
+        toggleBtn.addEventListener('click', () => {
+            const isPassword = passwordInput.type === 'password';
+            passwordInput.type = isPassword ? 'text' : 'password';
+            
+            if (isPassword) {
+                eyeOpen.style.display = 'none';
+                eyeClosed.style.display = 'block';
+            } else {
+                eyeOpen.style.display = 'block';
+                eyeClosed.style.display = 'none';
+            }
+        });
+
+        // Add visual loading state on submit
+        const form = document.getElementById('login-form');
+        const submitBtn = form.querySelector('.login-submit-btn');
+
+        form.addEventListener('submit', () => {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = 'Signing In <span class="spinner"></span>';
+        });
+    });
+</script>
+{% endblock %}

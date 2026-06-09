@@ -1,0 +1,753 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ExpenseWise{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Dashboard Overview Header -->
+    <div class="dashboard-header animate-fade-in">
+        <div>
+            <h1>Financial Dashboard</h1>
+            <p class="subtitle">Overview of your earnings, expenditures, and financial health.</p>
+        </div>
+
+        <div class="header-action-group">
+            <button class="btn-primary" onclick="openModal('income-modal')">
+                <i data-lucide="plus-circle"></i> Add Income
+            </button>
+            <button class="btn-danger" onclick="openModal('expense-modal')">
+                <i data-lucide="minus-circle"></i> Add Expense
+            </button>
+            <button class="btn-secondary" id="export-pdf-btn">
+                <i data-lucide="file-down"></i> Export PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- KPI Metrics Row -->
+    <div class="metrics-grid animate-fade-in">
+        <!-- Income Card -->
+        <div class="metric-card income-card glass-panel">
+            <div class="card-icon-wrapper">
+                <i data-lucide="arrow-down-left"></i>
+            </div>
+            <div class="card-data">
+                <span class="card-title">Total Income</span>
+                <span class="card-value">₹{{ "{:,.2f}".format(total_income) }}</span>
+            </div>
+            <div class="card-glow-bg"></div>
+        </div>
+
+        <!-- Expense Card -->
+        <div class="metric-card expense-card glass-panel">
+            <div class="card-icon-wrapper">
+                <i data-lucide="arrow-up-right"></i>
+            </div>
+            <div class="card-data">
+                <span class="card-title">Total Expenses</span>
+                <span class="card-value">₹{{ "{:,.2f}".format(total_expenses) }}</span>
+            </div>
+            <div class="card-glow-bg"></div>
+        </div>
+
+        <!-- Balance Card -->
+        <div class="metric-card balance-card glass-panel {% if balance >= 0 %}positive{% else %}negative{% endif %}">
+            <div class="card-icon-wrapper">
+                <i data-lucide="scale"></i>
+            </div>
+            <div class="card-data">
+                <span class="card-title">Remaining Balance</span>
+                <span class="card-value">₹{{ "{:,.2f}".format(balance) }}</span>
+            </div>
+            <div class="card-glow-bg"></div>
+        </div>
+
+        <!-- Savings Card -->
+        <div
+            class="metric-card savings-card glass-panel {% if total_savings >= 0 %}positive{% else %}negative{% endif %}">
+            <div class="card-icon-wrapper">
+                <i data-lucide="piggy-bank"></i>
+            </div>
+            <div class="card-data">
+                <span class="card-title">Total Saved</span>
+                <span class="card-value">₹{{ "{:,.2f}".format(total_savings) }}</span>
+                <span class="card-subtext">Savings Rate: {{ "{:.1f}%".format(savings_rate) }}</span>
+            </div>
+            <div class="card-glow-bg"></div>
+        </div>
+    </div>
+
+    <!-- Tab Navigation Bar -->
+    <div class="dashboard-tabs-wrapper animate-fade-in">
+        <div class="dashboard-tabs glass-panel">
+            <button class="tab-btn active" onclick="switchTab('analytics')">
+                <i data-lucide="line-chart"></i> Analytics & Transactions
+            </button>
+            <button class="tab-btn" onclick="switchTab('planner')">
+                <i data-lucide="calculator"></i> Savings Planner
+            </button>
+            <button class="tab-btn" onclick="switchTab('advisor')">
+                <i data-lucide="sparkles"></i> AI Adviser
+            </button>
+        </div>
+    </div>
+
+    <!-- TAB CONTENT: Analytics & Transactions -->
+    <div id="tab-analytics" class="tab-content active-content">
+
+        <!-- Charts & Analytics Section -->
+        <div class="analytics-grid animate-fade-in">
+            <!-- Monthly Spending Trend -->
+            <div class="chart-card glass-panel">
+                <div class="chart-header">
+                    <h3><i data-lucide="trending-up"></i> Spending Trends</h3>
+                </div>
+                <div class="chart-body">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Category Breakdown -->
+            <div class="chart-card glass-panel">
+                <div class="chart-header">
+                    <h3><i data-lucide="pie-chart"></i> Expenses by Category</h3>
+                </div>
+                <div class="chart-body doughnut-body">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter and Search Toolbar -->
+        <div class="toolbar-card glass-panel animate-fade-in">
+            <form method="GET" action="{{ url_for('dashboard.view_dashboard') }}" class="toolbar-form" id="filter-form">
+                <div class="search-box">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" name="search" placeholder="Search description..."
+                        value="{{ search_query or '' }}">
+                </div>
+
+                <div class="filter-controls">
+                    <div class="filter-group">
+                        <label>Category</label>
+                        <select name="category">
+                            <option value="">All Categories</option>
+                            <option value="Income" {% if selected_category=='Income' %}selected{% endif %}>Income
+                            </option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if selected_category==cat %}selected{% endif %}>{{ cat }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>From Date</label>
+                        <input type="date" name="start_date" value="{{ selected_start_date or '' }}">
+                    </div>
+
+                    <div class="filter-group">
+                        <label>To Date</label>
+                        <input type="date" name="end_date" value="{{ selected_end_date or '' }}">
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn-primary">
+                            <i data-lucide="sliders-horizontal"></i> Filter
+                        </button>
+                        <a href="{{ url_for('dashboard.view_dashboard') }}" class="btn-secondary">
+                            <i data-lucide="rotate-ccw"></i> Clear
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Transactions Table Card -->
+        <div class="table-card glass-panel animate-fade-in" id="report-print-area">
+            <div class="table-header">
+                <h3><i data-lucide="history"></i> Recent Transactions</h3>
+                <span class="badge count">{{ transactions|length }} Records</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="transactions-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description / Source</th>
+                            <th>Category</th>
+                            <th class="text-right">Amount</th>
+                            <th class="actions-col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if transactions %}
+                        {% for t in transactions %}
+                        <tr class="transaction-row {{ t.type }}">
+                            <td class="date-col">
+                                <i data-lucide="calendar" class="cell-icon"></i>
+                                {{ t.date }}
+                            </td>
+                            <td class="desc-col font-medium">{{ t.description }}</td>
+                            <td class="cat-col">
+                                <span class="badge badge-cat {{ t.category.lower() }}">
+                                    {{ t.category }}
+                                </span>
+                            </td>
+                            <td
+                                class="amount-col text-right font-semibold {% if t.type == 'income' %}income-text{% else %}expense-text{% endif %}">
+                                {% if t.type == 'income' %}+{% else %}-{% endif %}₹{{ "{:,.2f}".format(t.amount) }}
+                            </td>
+                            <td class="actions-col">
+                                <div class="table-actions">
+                                    <button class="btn-icon-only edit-btn" title="Edit Transaction"
+                                        onclick="editTransaction('{{ t.id }}', '{{ t.type }}')">
+                                        <i data-lucide="edit-3"></i>
+                                    </button>
+
+                                    <form
+                                        action="{% if t.type == 'income' %}{{ url_for('dashboard.delete_income', id=t.id) }}{% else %}{{ url_for('dashboard.delete_expense', id=t.id) }}{% endif %}"
+                                        method="POST"
+                                        onsubmit="return confirm('Are you sure you want to delete this record?')"
+                                        style="display: inline;">
+                                        <button type="submit" class="btn-icon-only delete-btn"
+                                            title="Delete Transaction">
+                                            <i data-lucide="trash-2"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                <div class="empty-state-content">
+                                    <i data-lucide="database-backup" class="empty-icon"></i>
+                                    <p class="empty-title">No transactions found</p>
+                                    <p class="empty-desc">Try resetting your filters or add new entries to get started.
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div> <!-- Close tab-analytics -->
+
+    <!-- TAB CONTENT: Savings Planner -->
+    <div id="tab-planner" class="tab-content" style="display: none;">
+        <div class="planner-grid animate-fade-in">
+            <!-- Left Column: Settings & Inputs -->
+            <div style="display: flex; flex-direction: column; gap: var(--spacing-lg); width: 100%;">
+
+                <!-- Financial Profile Card -->
+                <div class="planner-card glass-panel" style="padding: var(--spacing-lg);">
+                    <div class="planner-header"
+                        style="margin-bottom: var(--spacing-md); border-bottom: 1px solid var(--border-color); padding-bottom: var(--spacing-sm);">
+                        <h3><i data-lucide="user-cog"></i> Financial Profile Settings</h3>
+                        <p class="subtitle">Customize advisory algorithms & safety buffers.</p>
+                    </div>
+                    <form id="profile-form" onsubmit="saveUserProfile(event)" class="modal-form"
+                        style="gap: var(--spacing-sm);">
+                        <div class="form-group">
+                            <label for="profile-income-source"
+                                style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Primary
+                                Income Source</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="briefcase" class="input-icon"></i>
+                                <select id="profile-income-source" required
+                                    style="width: 100%; padding: 0.75rem var(--spacing-md) 0.75rem 2.8rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); background-color: var(--bg-app); color: var(--text-primary); font-family: var(--font-primary); font-size: 0.95rem; outline: none;">
+                                    <option value="Salary" {% if profile.income_source=='Salary' %}selected{% endif %}>
+                                        Salary</option>
+                                    <option value="Freelance" {% if profile.income_source=='Freelance' %}selected{%
+                                        endif %}>Freelance / Consulting</option>
+                                    <option value="Business" {% if profile.income_source=='Business' %}selected{% endif
+                                        %}>Business Income</option>
+                                    <option value="Investments" {% if profile.income_source=='Investments' %}selected{%
+                                        endif %}>Investments / Passive</option>
+                                    <option value="Other" {% if profile.income_source=='Other' %}selected{% endif %}>
+                                        Other Source</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="profile-income-type"
+                                style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Income
+                                Structure</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="users" class="input-icon"></i>
+                                <select id="profile-income-type" onchange="toggleDependentsField()" required
+                                    style="width: 100%; padding: 0.75rem var(--spacing-md) 0.75rem 2.8rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); background-color: var(--bg-app); color: var(--text-primary); font-family: var(--font-primary); font-size: 0.95rem; outline: none;">
+                                    <option value="individual" {% if profile.income_type=='individual' %}selected{%
+                                        endif %}>Individual Income Analysis</option>
+                                    <option value="family" {% if profile.income_type=='family' %}selected{% endif %}>
+                                        Family / Household Income Analysis</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="dependents-group"
+                            style="{% if profile.income_type != 'family' %}display: none;{% endif %}">
+                            <label for="profile-dependents"
+                                style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">Number of
+                                Dependents</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="baby" class="input-icon"></i>
+                                <input type="number" id="profile-dependents" min="0" value="{{ profile.dependents }}"
+                                    placeholder="0"
+                                    style="width: 100%; padding: 0.75rem var(--spacing-md) 0.75rem 2.8rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); background-color: var(--bg-app); color: var(--text-primary); font-family: var(--font-primary); font-size: 0.95rem; outline: none;">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-primary btn-full"
+                            style="margin-top: var(--spacing-xs); padding: 0.6rem var(--spacing-lg);">
+                            <i data-lucide="save"></i> Save Profile Details
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Planner Inputs Card -->
+                <div class="planner-card glass-panel" style="padding: var(--spacing-lg);">
+                    <div class="planner-header">
+                        <h3><i data-lucide="sliders"></i> Savings Projection Model</h3>
+                        <p class="subtitle">Set your targets to project your cumulative savings runway.</p>
+                    </div>
+                    <div class="planner-body">
+                        <div class="form-group">
+                            <label for="plan-income">Estimated Monthly Income (₹)</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="dollar-sign" class="input-icon"></i>
+                                <input type="number" id="plan-income" value="{{ " {:.2f}".format(total_income /
+                                    (income_monthly_breakdown|length if income_monthly_breakdown|length> 0 else 1)) if
+                                total_income > 0 else '3000.00' }}" placeholder="0.00"
+                                oninput="calculateSavingsBudget()">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="plan-target">Monthly Savings Target</label>
+                            <div class="planner-target-group">
+                                <div class="input-wrapper" style="flex-grow: 1;">
+                                    <i data-lucide="target" class="input-icon"></i>
+                                    <input type="number" id="plan-target" value="20" placeholder="e.g. 20"
+                                        oninput="calculateSavingsBudget()">
+                                </div>
+                                <select id="plan-target-type" onchange="calculateSavingsBudget()">
+                                    <option value="percent">% of Income</option>
+                                    <option value="amount">Fixed Amount (₹)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="planner-results">
+                            <div class="result-row">
+                                <span class="result-label">Allowed Monthly Expenses</span>
+                                <span class="result-value" id="allowed-expenses">₹0.00</span>
+                            </div>
+                            <div class="result-row">
+                                <span class="result-label">Target Monthly Savings</span>
+                                <span class="result-value positive" id="target-savings">₹0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="hysa-tip-card">
+                            <i data-lucide="trending-up" class="tip-icon"></i>
+                            <div>
+                                <h4>HYSA Growth Potential</h4>
+                                <p id="hysa-savings-tip">Investing your planned savings in a 5.0% APY High Yield Savings
+                                    Account could yield an additional ₹0.00 in interest over 12 months!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Projections Chart & Savings Chatbot -->
+            <div style="display: flex; flex-direction: column; gap: var(--spacing-lg); width: 100%;">
+                <!-- Planner Visual Chart Card -->
+                <div class="planner-chart-card glass-panel" style="flex-grow: 0;">
+                    <div class="chart-header">
+                        <h3><i data-lucide="area-chart"></i> 12-Month Cumulative Projections</h3>
+                    </div>
+                    <div class="chart-body planner-chart-body">
+                        <canvas id="savingsProjectionChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Savings Planner Chatbot -->
+                <div class="advisor-right-col glass-panel"
+                    style="margin-top: 0; min-height: 400px; width: 100%; display: flex; flex-direction: column;">
+                    <div class="advisor-chat-header">
+                        <div class="advisor-avatar">
+                            <i data-lucide="calculator"></i>
+                        </div>
+                        <div>
+                            <h3>Savings Planner AI Adviser</h3>
+                            <p id="planner-advisor-connection-status" class="status-offline"><i class="status-dot"></i>
+                                Rule-Based Fallback Mode</p>
+                        </div>
+                    </div>
+
+                    <!-- Chat History Log -->
+                    <div class="advisor-chat-history" id="planner-chat-history" style="flex-grow: 1; height: 180px;">
+                        <div class="chat-bubble advisor">
+                            <p>Hello! I am your Savings Planner Assistant. Ask me if you are on track to meet your
+                                targets, how much compound interest you can earn, or how to optimize allowed expenses
+                                based on your active budgets!</p>
+                            <span class="chat-time">Just now</span>
+                        </div>
+                    </div>
+
+                    <!-- Preset Prompts Suggestions -->
+                    <div class="chat-suggestions-wrapper">
+                        <button class="suggestion-pill"
+                            onclick="sendPlannerSuggestedQuery('Am I on track to meet my savings target?')">
+                            <i data-lucide="help-circle"></i> On Track?
+                        </button>
+                        <button class="suggestion-pill"
+                            onclick="sendPlannerSuggestedQuery('How much interest will I earn in 12 months?')">
+                            <i data-lucide="percent"></i> APY Projections
+                        </button>
+                        <button class="suggestion-pill"
+                            onclick="sendPlannerSuggestedQuery('How can I optimize allowed expenses?')">
+                            <i data-lucide="trending-down"></i> Trim Expenses
+                        </button>
+                    </div>
+
+                    <!-- Chat Input Row -->
+                    <div class="advisor-chat-input-row">
+                        <input type="text" id="planner-chat-input" placeholder="Ask a savings question..."
+                            onkeydown="handlePlannerChatInputKey(event)">
+                        <button class="btn-primary" id="planner-chat-send-btn" onclick="sendPlannerChatQuery()">
+                            <i data-lucide="send"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB CONTENT: AI Advisor -->
+    <div id="tab-advisor" class="tab-content" style="display: none;">
+        <div class="advisor-grid animate-fade-in">
+            <!-- Left Side: Health Score & Tips -->
+            <div class="advisor-left-col">
+                <div class="health-card glass-panel">
+                    <div class="health-header">
+                        <h3>Financial Health Score</h3>
+                    </div>
+                    <div class="health-body">
+                        <div class="health-gauge-container">
+                            <div class="health-gauge">
+                                <div class="health-gauge-bar" id="health-gauge-bar"></div>
+                                <span class="health-gauge-value" id="health-health-score">0</span>
+                            </div>
+                            <span class="health-status-label" id="health-status-label">Reviewing...</span>
+                        </div>
+                        <p class="health-desc" id="health-desc">Based on your savings rate and distribution of needs vs
+                            wants.</p>
+                    </div>
+                </div>
+
+                <div class="insights-card glass-panel">
+                    <div class="insights-header">
+                        <h3>Advisor Insight Alerts</h3>
+                    </div>
+                    <div class="insights-body" id="insights-body-list">
+                        <!-- Dynamic Insights will be injected here by JS -->
+                        <div class="insight-alert-item info">
+                            <i data-lucide="check-circle-2"></i>
+                            <p>Loading advisor analytics...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Chat Bot -->
+            <div class="advisor-right-col glass-panel">
+                <div class="advisor-chat-header">
+                    <div class="advisor-avatar">
+                        <i data-lucide="sparkles"></i>
+                    </div>
+                    <div>
+                        <h3>Expensify AI Financial Advisor</h3>
+                        <p id="advisor-connection-status" class="status-offline"><i class="status-dot"></i> Rule-Based
+                            Fallback Mode</p>
+                    </div>
+                    <button class="btn-icon-only api-key-toggle-btn" title="Configure API Key"
+                        onclick="toggleApiKeyInput()">
+                        <i data-lucide="key"></i>
+                    </button>
+                </div>
+
+                <!-- API Key Configuration Panel -->
+                <div class="api-key-panel" id="api-key-panel" style="display: none;">
+                    <div class="api-key-panel-content">
+                        <label for="custom-gemini-key">Custom Gemini API Key</label>
+                        <p class="api-key-desc">Enter your key to unlock real-time generative AI completions. Keys are
+                            stored safely in session.</p>
+                        <div class="api-key-input-row">
+                            <input type="password" id="custom-gemini-key" placeholder="AIzaSy..."
+                                value="{{ session.get('gemini_api_key', '') or '' }}">
+                            <button class="btn-primary btn-sm" onclick="saveCustomApiKey()">Save Key</button>
+                            <button class="btn-secondary btn-sm" onclick="clearCustomApiKey()">Clear</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat History Log -->
+                <div class="advisor-chat-history" id="advisor-chat-history">
+                    <div class="chat-bubble advisor">
+                        <p>Hello! I am your personal AI Financial Advisor. I have reviewed your accounts and transaction
+                            history. Ask me anything about your budget, emergency fund target, or if you can afford a
+                            major purchase!</p>
+                        <span class="chat-time">Just now</span>
+                    </div>
+                </div>
+
+                <!-- Preset Prompts Suggestions -->
+                <div class="chat-suggestions-wrapper">
+                    <button class="suggestion-pill" onclick="sendSuggestedQuery('Analyze my budget rules.')">
+                        <i data-lucide="pie-chart"></i> Analyze Budget
+                    </button>
+                    <button class="suggestion-pill" onclick="sendSuggestedQuery('How can I save more money?')">
+                        <i data-lucide="piggy-bank"></i> Improve Savings
+                    </button>
+                    <button class="suggestion-pill" onclick="sendSuggestedQuery('Calculate my emergency fund goals.')">
+                        <i data-lucide="shield-alert"></i> Emergency Fund
+                    </button>
+                </div>
+
+                <!-- Chat Input Row -->
+                <div class="advisor-chat-input-row">
+                    <input type="text" id="advisor-chat-input"
+                        placeholder="Ask a financial question (e.g. 'Should I buy a laptop for ₹80,000?')..."
+                        onkeydown="handleChatInputKey(event)">
+                    <button class="btn-primary" id="advisor-chat-send-btn" onclick="sendChatQuery()">
+                        <i data-lucide="send"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================== -->
+<!-- MODALS -->
+<!-- ============================================== -->
+
+<!-- Add Income Modal -->
+<div id="income-modal" class="modal-overlay" onclick="closeModalOnOutsideClick(event, 'income-modal')">
+    <div class="modal-card glass-panel animate-zoom-in">
+        <div class="modal-header">
+            <h2>Add Income</h2>
+            <button class="modal-close" onclick="closeModal('income-modal')"><i data-lucide="x"></i></button>
+        </div>
+        <form action="{{ url_for('dashboard.add_income') }}" method="POST" class="modal-form">
+            <div class="form-group">
+                <label for="inc-amount">Amount (₹)</label>
+                <div class="input-wrapper">
+                    <i data-lucide="dollar-sign" class="input-icon"></i>
+                    <input type="number" step="0.01" min="0.01" id="inc-amount" name="amount" required
+                        placeholder="0.00">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="inc-source">Source</label>
+                <div class="input-wrapper">
+                    <i data-lucide="briefcase" class="input-icon"></i>
+                    <input type="text" id="inc-source" name="source" required placeholder="e.g. Salary, Freelance">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="inc-date">Date</label>
+                <div class="input-wrapper">
+                    <i data-lucide="calendar" class="input-icon"></i>
+                    <input type="date" id="inc-date" name="date" required value="{{ current_date }}">
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" onclick="closeModal('income-modal')">Cancel</button>
+                <button type="submit" class="btn-primary">Add Record</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Add Expense Modal -->
+<div id="expense-modal" class="modal-overlay" onclick="closeModalOnOutsideClick(event, 'expense-modal')">
+    <div class="modal-card glass-panel animate-zoom-in">
+        <div class="modal-header">
+            <h2>Add Expense</h2>
+            <button class="modal-close" onclick="closeModal('expense-modal')"><i data-lucide="x"></i></button>
+        </div>
+        <form action="{{ url_for('dashboard.add_expense') }}" method="POST" class="modal-form">
+            <div class="form-group">
+                <label for="exp-amount">Amount (₹)</label>
+                <div class="input-wrapper">
+                    <i data-lucide="dollar-sign" class="input-icon"></i>
+                    <input type="number" step="0.01" min="0.01" id="exp-amount" name="amount" required
+                        placeholder="0.00">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="exp-category">Category</label>
+                <div class="input-wrapper">
+                    <i data-lucide="tag" class="input-icon"></i>
+                    <select id="exp-category" name="category" required>
+                        <option value="" disabled selected>Select Category</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="exp-description">Description</label>
+                <div class="input-wrapper">
+                    <i data-lucide="text" class="input-icon"></i>
+                    <input type="text" id="exp-description" name="description" placeholder="e.g. Weekly Groceries">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="exp-date">Date</label>
+                <div class="input-wrapper">
+                    <i data-lucide="calendar" class="input-icon"></i>
+                    <input type="date" id="exp-date" name="date" required value="{{ current_date }}">
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" onclick="closeModal('expense-modal')">Cancel</button>
+                <button type="submit" class="btn-danger">Add Expense</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Expense Modal -->
+<div id="edit-expense-modal" class="modal-overlay" onclick="closeModalOnOutsideClick(event, 'edit-expense-modal')">
+    <div class="modal-card glass-panel animate-zoom-in">
+        <div class="modal-header">
+            <h2>Edit Expense</h2>
+            <button class="modal-close" onclick="closeModal('edit-expense-modal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="edit-expense-form" method="POST" class="modal-form">
+            <div class="form-group">
+                <label for="edit-exp-amount">Amount (₹)</label>
+                <div class="input-wrapper">
+                    <i data-lucide="dollar-sign" class="input-icon"></i>
+                    <input type="number" step="0.01" min="0.01" id="edit-exp-amount" name="amount" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="edit-exp-category">Category</label>
+                <div class="input-wrapper">
+                    <i data-lucide="tag" class="input-icon"></i>
+                    <select id="edit-exp-category" name="category" required>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="edit-exp-description">Description</label>
+                <div class="input-wrapper">
+                    <i data-lucide="text" class="input-icon"></i>
+                    <input type="text" id="edit-exp-description" name="description">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="edit-exp-date">Date</label>
+                <div class="input-wrapper">
+                    <i data-lucide="calendar" class="input-icon"></i>
+                    <input type="date" id="edit-exp-date" name="date" required>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" onclick="closeModal('edit-expense-modal')">Cancel</button>
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Income Modal -->
+<div id="edit-income-modal" class="modal-overlay" onclick="closeModalOnOutsideClick(event, 'edit-income-modal')">
+    <div class="modal-card glass-panel animate-zoom-in">
+        <div class="modal-header">
+            <h2>Edit Income Record</h2>
+            <button class="modal-close" onclick="closeModal('edit-income-modal')"><i data-lucide="x"></i></button>
+        </div>
+        <form id="edit-income-form" method="POST" class="modal-form">
+            <div class="form-group">
+                <label for="edit-inc-amount">Amount (₹)</label>
+                <div class="input-wrapper">
+                    <i data-lucide="dollar-sign" class="input-icon"></i>
+                    <input type="number" step="0.01" min="0.01" id="edit-inc-amount" name="amount" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="edit-inc-source">Source</label>
+                <div class="input-wrapper">
+                    <i data-lucide="briefcase" class="input-icon"></i>
+                    <input type="text" id="edit-inc-source" name="source" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="edit-inc-date">Date</label>
+                <div class="input-wrapper">
+                    <i data-lucide="calendar" class="input-icon"></i>
+                    <input type="date" id="edit-inc-date" name="date" required>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" onclick="closeModal('edit-income-modal')">Cancel</button>
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Inject category breakdown & monthly trend data for JS usage -->
+<script>
+    window.chartData = {
+        categoryLabels: {{ category_breakdown.keys() | list | tojson }},
+    categoryValues: { { category_breakdown.values() | list | tojson } },
+    monthlyLabels: { { monthly_breakdown.keys() | list | tojson } },
+    monthlyValues: { { monthly_breakdown.values() | list | tojson } },
+    incomeMonthlyLabels: { { income_monthly_breakdown.keys() | list | tojson } },
+    incomeMonthlyValues: { { income_monthly_breakdown.values() | list | tojson } },
+    totalIncome: { { total_income | tojson } },
+    totalExpenses: { { total_expenses | tojson } },
+    balance: { { balance | tojson } },
+    totalSavings: { { total_savings | tojson } },
+    savingsRate: { { savings_rate | tojson } },
+    profile: { { profile | tojson } }
+    };
+</script>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}
